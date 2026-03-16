@@ -1,0 +1,680 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Arc Raiders - Item Challenge</title>
+    <style>
+        :root {
+            --text-color: #ffffff;
+            --accent-color: #ffffff;
+            --bg-color: #1a1a1a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* ── OBS Browserquelle Fix ── */
+        img {
+            opacity: 1 !important;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+
+        /* ── Settings Button ── */
+        #settingsBtn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: all 0.2s;
+        }
+        #settingsBtn:hover { border-color: var(--accent-color); }
+
+        /* ── Settings Modal ── */
+        #settingsModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        #settingsModal.open { display: flex; }
+
+        #settingsBox {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 32px;
+            min-width: 320px;
+            text-align: center;
+        }
+        #settingsBox h3 {
+            color: var(--accent-color);
+            margin-bottom: 24px;
+            font-size: 1.2rem;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 16px;
+        }
+        .setting-row label {
+            color: var(--text-color);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .color-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-width: 200px;
+            justify-content: flex-end;
+        }
+
+        .color-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.15s;
+        }
+        .color-swatch:hover,
+        .color-swatch.selected { border-color: #fff; }
+
+        #closeSettings {
+            margin-top: 20px;
+            padding: 10px 28px;
+            background: var(--accent-color);
+            border: none;
+            border-radius: 6px;
+            color: #1a1a1a;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ── Startbildschirm ── */
+        #startScreen {
+            max-width: 500px;
+            margin: 80px auto;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        #startScreen h2 {
+            font-size: 1.4rem;
+            margin-bottom: 30px;
+            color: var(--accent-color);
+        }
+
+        .mode-btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin-bottom: 16px;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 8px;
+            color: var(--text-color);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-btn:hover { border-color: var(--accent-color); background: #3a3a3a; color: var(--accent-color); }
+        .mode-btn.active { border-color: var(--accent-color); background: #3a3a3a; color: var(--accent-color); }
+        .mode-btn span { display: block; font-size: 0.8rem; color: #999; margin-top: 4px; }
+        .mode-btn.active span { color: #ccc; }
+
+        #itemCountWrapper { margin: 20px 0; display: none; }
+        #timerModeWrapper {
+            display: none;
+            margin: 20px 0;
+            text-align: left;
+        }
+        #timerModeWrapper > label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+        #countdownInput {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #555;
+            border-radius: 6px;
+            color: var(--text-color);
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        #itemCountWrapper label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+        #itemCountInput {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #555;
+            border-radius: 6px;
+            color: var(--text-color);
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        #startBtn {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent-color);
+            border: none;
+            border-radius: 8px;
+            color: #1a1a1a;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: filter 0.2s;
+            display: none;
+        }
+        #startBtn:hover { filter: brightness(1.15); }
+
+        /* ── Game Screen ── */
+        #gameScreen { display: none; }
+
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .top-bar h2 { font-size: 1.2rem; color: var(--accent-color); }
+        .top-bar .info { font-size: 0.9rem; color: var(--text-color); opacity: 0.7; }
+        #resetBtn {
+            position: absolute;
+            right: 0;
+        }
+
+        /* ── Timer ── */
+        #timerDisplay {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            letter-spacing: 4px;
+            min-width: 110px;
+            text-align: center;
+            text-shadow: 0 0 12px rgba(255,255,255,0.3);
+        }
+        #timerDisplay.finished {
+            color: #4caf50;
+            text-shadow: 0 0 16px rgba(76,175,80,0.7);
+        }
+
+        #resetBtn {
+            padding: 8px 20px;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 6px;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        #resetBtn:hover { border-color: var(--accent-color); color: var(--accent-color); }
+
+        /* ── Grid Wrapper – zentriert ── */
+        #gridWrapper {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+
+        #gridView {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .grid-row {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .item-card {
+            background: #2a2a2a;
+            border: 2px solid #444;
+            border-radius: 10px;
+            padding: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            position: relative;
+            width: 130px;
+            height: 130px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .item-card:hover { border-color: var(--accent-color); background: #2f2f2f; }
+        .item-card.checked { border-color: #4caf50; background: #1a2e1a; opacity: 0.6; }
+
+        .item-card img {
+            width: 118px;
+            height: 118px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .item-card .checkmark {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            font-size: 1.2rem;
+            display: none;
+        }
+        .item-card.checked .checkmark { display: block; }
+
+        /* ── Variante 2 ── */
+        #singleView {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            padding-top: 20px;
+        }
+
+        #progressText { font-size: 1.3rem; font-weight: 600; color: var(--text-color); letter-spacing: 1px; }
+
+        #singleCard {
+            background: #2a2a2a;
+            border: 2px solid var(--accent-color);
+            border-radius: 16px;
+            padding: 10px;
+            width: 280px;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.1s;
+        }
+        #singleCard:hover { border-color: #4caf50; }
+        #singleCard:active { transform: scale(0.97); }
+        #singleCard img {
+            width: 256px;
+            height: 256px;
+            object-fit: contain;
+            display: block;
+        }
+
+        #foundBtn {
+            padding: 16px 48px;
+            background: #4caf50;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #foundBtn:hover { background: #66bb6a; }
+    </style>
+</head>
+<body>
+
+<button id="settingsBtn" onclick="toggleSettings()">⚙️</button>
+
+<!-- Settings Modal -->
+<div id="settingsModal">
+    <div id="settingsBox">
+        <h3>⚙️ Einstellungen</h3>
+        <div class="setting-row">
+            <label>Textfarbe</label>
+            <div class="color-picker" id="pickerText"></div>
+        </div>
+        <div class="setting-row">
+            <label>Akzentfarbe</label>
+            <div class="color-picker" id="pickerAccent"></div>
+        </div>
+        <div class="setting-row">
+            <label>Hintergrundfarbe</label>
+            <div class="color-picker" id="pickerBg"></div>
+        </div>
+        <button id="closeSettings" onclick="toggleSettings()">Schließen</button>
+    </div>
+</div>
+
+<!-- START SCREEN -->
+<div id="startScreen">
+    <h2>Wähle deinen Modus</h2>
+
+    <button class="mode-btn" id="btnMode1" onclick="selectMode(1)">
+        📋 Variante 1 – Alle auf einmal
+        <span>Alle Items werden gleichzeitig angezeigt. Hake sie ab wenn du sie gefunden hast.</span>
+    </button>
+
+    <button class="mode-btn" id="btnMode2" onclick="selectMode(2)">
+        🎯 Variante 2 – Eins nach dem anderen
+        <span>Du siehst immer nur ein Item. Nach dem Abhaken kommt das nächste.</span>
+    </button>
+
+    <div id="itemCountWrapper">
+        <label for="itemCountInput">Wie viele Items sollen es sein?</label>
+        <input type="number" id="itemCountInput" min="1" value="20" />
+    </div>
+
+    <div id="timerModeWrapper">
+        <label>Timer-Modus</label>
+        <div style="display:flex; gap:10px; margin-top:8px;">
+            <button class="mode-btn active" id="btnTimerUp" onclick="selectTimerMode('up')" style="flex:1; padding:10px;">
+                &#x23F1; Hochzählen
+            </button>
+            <button class="mode-btn" id="btnTimerDown" onclick="selectTimerMode('down')" style="flex:1; padding:10px;">
+                &#x23F3; Countdown
+            </button>
+        </div>
+        <div id="countdownInputWrapper" style="display:none; margin-top:12px;">
+            <label for="countdownInput">Zeit in Minuten</label>
+            <input type="number" id="countdownInput" min="1" value="10" style="width:100%; padding:10px; background:#222; border:1px solid #555; border-radius:6px; color:var(--text-color); font-size:1.2rem; text-align:center;" />
+        </div>
+    </div>
+
+    <button id="startBtn" onclick="startGame()">&#x25B6; Start</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen">
+    <div class="top-bar">
+        <div id="timerDisplay">00:00</div>
+        <button id="resetBtn" onclick="backToStart()">↩ Neu starten</button>
+    </div>
+
+    <div id="gridWrapper">
+        <div id="gridView"></div>
+    </div>
+
+    <div id="singleView">
+        <div id="singleCard" onclick="markFound()">
+            <img id="singleImg" src="" alt="Item" />
+        </div>
+        <div id="progressText"></div>
+    </div>
+</div>
+
+<script>
+    const ITEMS_FOLDER = "items/";
+
+    let allItems      = [];
+    let gameItems     = [];
+    let mode          = 0;
+    let timerMode     = 'up';
+    let currentIdx    = 0;
+    let checkedCount  = 0;
+    let timerInterval = null;
+    let timerSeconds  = 0;
+    let countdownFrom = 0;
+
+    function loadItemList() {
+        // ##ITEMLIST_START##
+        allItems = ["Adrenaline_Shot.png","Advanced_ARC_Powercell.png","Advanced_Electrical_Components.png","Advanced_Mechanical_Components.png","Agave.png","Air_Freshener.png","Alarm_Clock.png","Antiseptic.png","Apricot.png","ARC_Alloy.png","ARC_Circuitry.png","ARC_Coolant.png","ARC_Flex_Rubber.png","ARC_Motion_Core.png","ARC_Performance_Steel.png","ARC_Powercell.png","ARC_Synthetic_Resin.png","ARC_Thermo_Lining.png","Assorted_Seeds.png","Bandage.png","Barricade_Kit.png","Bastion_Cell.png","Battery.png","Bicycle_Pump.png","Binoculars.png","Bloated_Tuna_Can.png","Bombardier_Cell.png","Breathtaking_Snow_Globe.png","Broken_Flashlight.png","Broken_Guidance_System.png","Broken_Handheld_Radio.png","Broken_Taser.png","Burned_ARC_Circuitry.png","Burnt-Out_Candles.png","Camera_Lens.png","Candleberries.png","Candle_Holder.png","Canister.png","Cat_Bed.png","Chemicals.png","Coffee_Pot.png","Comet_Igniter.png","Complex_Gun_Parts.png","Coolant.png","Cooling_Coil.png","Cooling_Fan.png","Cracked_Bioscanner.png","Crude_Explosives.png","Crumpled_Plastic_Bottle.png","Damaged_ARC_Motion_Core.png","Damaged_ARC_Powercell.png","Damaged_Fireball_Burner.png","Damaged_Heat_Sink.png","Damaged_Hornet_Driver.png","Damaged_Leaper_Pulse_Unit.png","Damaged_Rocketeer_Driver.png","Damaged_Snitch_Scanner.png","Damaged_Tick_Pod.png","Damaged_Wasp_Driver.png","Dart_Board.png","Deflated_Football.png","Degraded_ARC_Rubber.png","Diving_Goggles.png","Dog_Collar.png","Door_Blocker.png","Dried-Out_ARC_Resin.png","Duct_Tape.png","Durable_Cloth.png","Electrical_Components.png","Empty_Wine_Bottle.png","Energy_Clip.png","Exodus_Modules.png","Expired_Pasta.png","Expired_Respirator.png","Explosive_Compound.png","Fabric.png","Faded_Photograph.png","Fertilizer.png","Film_Reel.png","Fine_Wristwatch.png","Fireball_Burner.png","Firecracker.png","Firefly_Burner.png","Flow_Controller.png","Fossilized_Lightning.png","Frequency_Modulation_Box.png","Fried_Motherboard.png","Frying_Pan.png","Garlic_Press.png","Geiger_Counter.png","Great_Mullein.png","Headphones.png","Heavy_Ammo.png","Heavy_Fuze_Grenade.png","Heavy_Gun_Parts.png","Herbal_Bandage.png","Hornet_Driver.png","Household_Cleaner.png","Humidifier.png","Ice_Cream_Scooper.png","Impure_ARC_Coolant.png","Industrial_Battery.png","Industrial_Charger.png","Industrial_Magnet.png","Integrated_Binoculars.png","Ion_Sputter.png","Laboratory_Reagents.png","Lance\u0027s_Mixtape_(5th_Edition).png","Leaper_Pulse_Unit.png","Lemon.png","Li\u0027l_Smoke_Grenade.png","Light_Bulb.png","Light_Gun_Parts.png","Light_Impact_Grenade.png","Lure_Grenade.png","Magnet.png","Magnetic_Accelerator.png","Magnetron.png","Matriarch_Reactor.png","Mechanical_Components.png","Medium_Gun_Parts.png","Metal_Brackets.png","Metal_Parts.png","Microscope.png","Mini_Centrifuge.png","Mod_Components.png","Moss.png","Motor.png","Mushroom.png","Music_Album.png","Music_Box.png","Number_Plate.png","Oil.png","Olives.png","Painted_Box.png","Plastic_Parts.png","Playing_Cards.png","Polluted_Air_Filter.png","Pop_Trigger.png","Portable_TV.png","Poster_Of_Natural_Wonders.png","Pottery.png","Power_Bank.png","Power_Cable.png","Prickly_Pear.png","Processor.png","Projector.png","Queen_Reactor.png","Radio.png","Radio_Relay.png","Red_Coral_Jewelry.png","Remote_Control.png","Resin.png","Ripped_Safety_Vest.png","Rocketeer_Driver.png","Rocket_Thruster.png","Roots.png","Rope.png","Rosary.png","Rotary_Encoder.png","Rubber_Duck.png","Rubber_Pad.png","Rubber_Parts.png","Ruined_Accordion.png","Ruined_Baton.png","Ruined_Handcuffs.png","Ruined_Parachute.png","Ruined_Riot_Shield.png","Ruined_Tactical_Vest.png","Rusted_Bolts.png","Rusted_Gear.png","Rusted_Shut_Medical_Kit.png","Rusted_Tools.png","Rusty_ARC_Steel.png","Sample_Cleaner.png","Seeker_Grenade.png","Sensors.png","Sentinel_Firing_Core.png","Shield_Recharger.png","Shotgun_Ammo.png","Showstopper.png","Shredder_Gyro.png","Signal_Amplifier.png","Silver_Teaspoon_Set.png","Simple_Gun_Parts.png","Smoke_Grenade.png","Snap_Blast_Grenade.png","Snap_Hook.png","Snitch_Scanner.png","Snowball.png","Speaker_Component.png","Spectrometer.png","Spectrum_Analyzer.png","Spotter_Relay.png","Spring_Cushion.png","Statuette.png","Steel_Spring.png","Surveyor_Vault.png","Synthesized_Fuel.png","Syringe.png","Tagging_Grenade.png","Tattered_Clothes.png","Telemetry_Transceiver.png","Thermostat.png","Tick_Pod.png","Toaster.png","Torn_Blanket.png","Torn_Book.png","Turbo_Pump.png","Unusable_Weapon.png","Vase.png","Very_Comfortable_Pillow.png","Volcanic_Rock.png","Voltage_Converter.png","Wasp_Driver.png","Water_Filter.png","Water_Pump.png","Wires.png","Zipline.png"];
+        // ##ITEMLIST_END##
+    }
+
+    // ── CSS Variablen ──────────────────────────────────────────
+    function setCSSVar(name, value) {
+        document.documentElement.style.setProperty(name, value);
+        if (name === '--bg-color') {
+            document.documentElement.style.backgroundColor = value;
+            document.body.style.backgroundColor = value;
+        }
+    }
+
+    // ── Settings ───────────────────────────────────────────────
+    function toggleSettings() {
+        document.getElementById('settingsModal').classList.toggle('open');
+    }
+
+    // ── Farbwähler ─────────────────────────────────────────────
+    const COLOR_PALETTES = {
+        text:   ['#ffffff','#e0e0e0','#cccccc','#aaaaaa','#f0a500','#4caf50','#60b8ff','#ff6b6b','#1a1a1a'],
+        accent: ['#ffffff','#f0a500','#e0e0e0','#4caf50','#60b8ff','#ff6b6b','#c084fc','#f472b6','#aaaaaa'],
+        bg:     ['#1a1a1a','#000000','#0d0d0d','#111827','#1e293b','#1a1a2e','#0f172a','#2a2a2a','#3a3a3a','#00ff00']
+    };
+
+    function buildColorPickers() {
+        buildPicker('pickerText',   COLOR_PALETTES.text,   (c) => setCSSVar('--text-color', c));
+        buildPicker('pickerAccent', COLOR_PALETTES.accent, (c) => setCSSVar('--accent-color', c));
+        buildPicker('pickerBg',     COLOR_PALETTES.bg,     (c) => setCSSVar('--bg-color', c));
+    }
+
+    function buildPicker(id, colors, onSelect) {
+        const container = document.getElementById(id);
+        colors.forEach((color, i) => {
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch' + (i === 0 ? ' selected' : '');
+            swatch.style.background = color;
+            swatch.addEventListener('click', () => {
+                container.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+                swatch.classList.add('selected');
+                onSelect(color);
+            });
+            container.appendChild(swatch);
+        });
+    }
+
+    // ── Moduswahl ──────────────────────────────────────────────
+    function selectMode(m) {
+        mode = m;
+        document.getElementById('btnMode1').classList.toggle('active', m === 1);
+        document.getElementById('btnMode2').classList.toggle('active', m === 2);
+        document.getElementById('itemCountWrapper').style.display = 'block';
+        document.getElementById('timerModeWrapper').style.display = 'block';
+        document.getElementById('startBtn').style.display = 'block';
+    }
+
+    function selectTimerMode(t) {
+        timerMode = t;
+        document.getElementById('btnTimerUp').classList.toggle('active', t === 'up');
+        document.getElementById('btnTimerDown').classList.toggle('active', t === 'down');
+        document.getElementById('countdownInputWrapper').style.display = t === 'down' ? 'block' : 'none';
+    }
+
+    // ── Timer ──────────────────────────────────────────────────
+    function startTimer() {
+        if (timerMode === 'down') {
+            countdownFrom = (parseInt(document.getElementById('countdownInput').value) || 10) * 60;
+            timerSeconds  = countdownFrom;
+        } else {
+            timerSeconds = 0;
+        }
+        document.getElementById('timerDisplay').classList.remove('finished');
+        updateTimerDisplay();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (timerMode === 'down') {
+                timerSeconds--;
+                updateTimerDisplay();
+                if (timerSeconds <= 0) stopTimer();
+            } else {
+                timerSeconds++;
+                updateTimerDisplay();
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        document.getElementById('timerDisplay').classList.add('finished');
+    }
+
+    function updateTimerDisplay() {
+        const total = Math.abs(timerSeconds);
+        const m = String(Math.floor(total / 60)).padStart(2, '0');
+        const s = String(total % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    }
+
+    // ── Spiel starten ──────────────────────────────────────────
+    function startGame() {
+        const countInput = parseInt(document.getElementById('itemCountInput').value);
+        const count = Math.min(countInput, allItems.length);
+
+        const shuffled = [...allItems].sort(() => Math.random() - 0.5);
+        gameItems    = shuffled.slice(0, count);
+        currentIdx   = 0;
+        checkedCount = 0;
+
+        document.getElementById('startScreen').style.display  = 'none';
+        document.getElementById('gameScreen').style.display   = 'block';
+
+        startTimer();
+
+        if (mode === 1) {
+            document.getElementById('singleView').style.display  = 'none';
+            document.getElementById('gridWrapper').style.display = 'flex';
+            document.getElementById('gridView').style.display    = 'flex';
+            buildGrid();
+        } else {
+            document.getElementById('gridWrapper').style.display = 'none';
+            document.getElementById('gridView').style.display    = 'none';
+            document.getElementById('singleView').style.display  = 'flex';
+            showSingle();
+        }
+    }
+
+    // ── Variante 1 ─────────────────────────────────────────────
+    function buildGrid() {
+        const grid = document.getElementById('gridView');
+        grid.innerHTML = '';
+        checkedCount = 0;
+        updateTopInfo();
+
+        const count = gameItems.length;
+        // Berechne optimale Spaltenanzahl: Wurzel runden, mindestens 1
+        const cols = Math.ceil(Math.sqrt(count));
+
+        // Karten aufteilen in Reihen
+        const rows = [];
+        for (let i = 0; i < count; i += cols) {
+            rows.push(gameItems.slice(i, i + cols));
+        }
+
+        rows.forEach((rowItems) => {
+            const rowEl = document.createElement('div');
+            rowEl.className = 'grid-row';
+            rowItems.forEach((filename, i) => {
+                const globalIndex = gameItems.indexOf(filename);
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.dataset.index = globalIndex;
+                card.innerHTML = `
+                    <span class="checkmark">✔</span>
+                    <img src="${ITEMS_FOLDER}${filename}" alt="${filename}" onerror="this.style.opacity='0.3'">
+                `;
+                card.addEventListener('click', () => toggleCard(card));
+                rowEl.appendChild(card);
+            });
+            grid.appendChild(rowEl);
+        });
+    }
+
+    function toggleCard(card) {
+        card.classList.toggle('checked');
+        checkedCount = document.querySelectorAll('.item-card.checked').length;
+        if (checkedCount === gameItems.length) {
+            stopTimer();
+        } else if (!timerInterval) {
+            // Timer war gestoppt, aber nicht alle markiert → weiterlaufen
+            document.getElementById('timerDisplay').classList.remove('finished');
+            timerInterval = setInterval(() => {
+                if (timerMode === 'down') {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                    if (timerSeconds <= 0) stopTimer();
+                } else {
+                    timerSeconds++;
+                    updateTimerDisplay();
+                }
+            }, 1000);
+        }
+    }
+
+    function updateTopInfo() {} // kept for compatibility
+
+    // ── Variante 2 ─────────────────────────────────────────────
+    function showSingle() {
+        const total = gameItems.length;
+        if (currentIdx >= total) {
+            stopTimer();
+            return;
+        }
+        const filename = gameItems[currentIdx];
+        document.getElementById('singleImg').src = ITEMS_FOLDER + filename;
+        document.getElementById('progressText').textContent = `Item ${currentIdx + 1} von ${total}`;
+    }
+
+    function markFound() {
+        currentIdx++;
+        checkedCount++;
+        showSingle();
+    }
+
+    // ── Reset ──────────────────────────────────────────────────
+    function backToStart() {
+        stopTimer();
+        timerSeconds = 0;
+        updateTimerDisplay();
+        document.getElementById('timerDisplay').classList.remove('finished');
+        document.getElementById('gameScreen').style.display  = 'none';
+        document.getElementById('startScreen').style.display = 'block';
+        document.getElementById('gridWrapper').style.display = 'none';
+        document.getElementById('gridView').innerHTML        = '';
+    }
+
+    // ── Init ───────────────────────────────────────────────────
+    loadItemList();
+    buildColorPickers();
+</script>
+
+</body>
+</html>
+
+
